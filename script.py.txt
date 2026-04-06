@@ -1,0 +1,37 @@
+import requests
+from bs4 import BeautifulSoup
+import os
+
+def send_telegram(message):
+    token = os.environ['TELEGRAM_TOKEN']
+    chat_id = os.environ['TELEGRAM_CHAT_ID']
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    params = {"chat_id": chat_id, "text": message}
+    requests.get(url, params=params)
+
+def check_seo_gu():
+    # 서구청 고시공고 주소
+    url = "https://www.seo.incheon.kr/open_content/main/community/news/gosi.jsp"
+    headers = {'User-Agent': 'Mozilla/5.0'}
+    
+    response = requests.get(url, headers=headers)
+    soup = BeautifulSoup(response.text, 'html.parser')
+    
+    # 게시판 목록의 제목 부분을 추출 (서구청 게시판 구조 기준)
+    # 실제 HTML 구조에 따라 'td.left a' 혹은 'td.subject' 등으로 조정될 수 있습니다.
+    titles = soup.select('td.left a') 
+    
+    found = False
+    for t in titles:
+        title_text = t.get_text().strip()
+        if '음식물' in title_text:
+            link = "https://www.seo.incheon.kr" + t['href']
+            send_telegram(f"?? 음식물 관련 공고 발견!\n제목: {title_text}\n링크: {link}")
+            found = True
+            break # 최신글 하나만 찾으면 종료
+
+    if not found:
+        print("새로운 '음식물' 관련 게시글이 없습니다.")
+
+if __name__ == "__main__":
+    check_seo_gu()
